@@ -10,7 +10,7 @@
 const sinTildes = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ñ/gi, 'n').replace(/°/g, '%%d');
 const n = (x) => (Math.round(x * 1000) / 1000).toString();
 
-export function dxf(piezas) {
+export function dxf(piezas, tubos = []) {
   const L = [];
   const g = (code, val) => L.push(String(code), String(val));
   g(0, 'SECTION'); g(2, 'HEADER');
@@ -44,10 +44,8 @@ export function dxf(piezas) {
       g(0, 'LINE'); g(8, 'DOBLEZ'); g(6, 'DASHED'); g(10, n(x1)); g(20, n(y1)); g(11, n(x2)); g(21, n(y2));
     }
     const texto = (x, y, h, s, rot = 0) => { g(0, 'TEXT'); g(8, 'TEXTO'); g(10, n(x)); g(20, n(y)); g(40, n(h)); g(1, sinTildes(s)); if (rot) g(50, rot); };
-    // rótulo dentro del fondo (la zona central)
-    const xs = p.cotasX, ys = p.cotasY;
-    const top = ys[3] - 12, h = Math.max(4, Math.min(8, (xs[3] - xs[2]) / 40));
-    const izq = xs[2] + ox + 10;
+    // rótulo dentro de la zona central de la pieza
+    const [rx, top, h] = p.rotulo, izq = rx + ox;
     texto(izq, top, h, p.nombre.toUpperCase());
     texto(izq, top - h * 1.8, h * 0.75, p.material.toUpperCase());
     texto(izq, top - h * 3.4, h * 0.75, `CANT. ${p.cantidad} · DESARROLLO ${Math.round(p.ancho)} x ${Math.round(p.alto)} MM`);
@@ -60,6 +58,13 @@ export function dxf(piezas) {
       else texto(mx - 40, my + 2, h * 0.55, d.texto);
     }
     ox += p.ancho + 50; // las piezas van una al lado de la otra, separadas 5 cm
+  }
+  // lista de tubos (no se cortan en láser: van como texto, debajo de las láminas)
+  if (tubos.length) {
+    const h = 10;
+    const t = (y, s) => { g(0, 'TEXT'); g(8, 'TEXTO'); g(10, 0); g(20, n(y)); g(40, h); g(1, sinTildes(s)); };
+    t(-40, 'LISTA DE TUBOS');
+    tubos.forEach((x, i) => t(-40 - (i + 1) * h * 1.8, `${x.cantidad} x ${x.nombre.toUpperCase()} · ${x.perfil.toUpperCase()}${x.largo ? ` · L ${x.largo} MM` : ''}`));
   }
   g(0, 'ENDSEC');
   g(0, 'EOF');

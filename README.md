@@ -2,7 +2,8 @@
 
 Catálogo de productos estándar del taller. Cada producto tiene medidas que se ajustan, vista 3D, simulación en su espacio, PDF de vistas (simulación, isométrico, lados y planta) y DXF de corte por piezas para CorelDraw. Todo corre en el navegador: no hay servidor ni base de datos.
 
-- **Producto actual:** pozuelo (`app/productos/pozuelo.js`).
+- **Panel superior por objetos:** Mesas, Estufas, Campanas, Mesones y Pozuelos (`GRUPOS` en `app/app.js`). Los grupos sin producto muestran "próximamente".
+- **Productos:** pozuelo (`app/productos/pozuelo.js`) y mesón (`app/productos/meson.js`, con entrepaño opcional). Lo común (calibres, descuento por doblez, desarrollo de bandeja) está en `app/productos/comun.js`.
 - **Repositorio aparte** del sitio web (`abinoxidables`): otro ciclo de publicación, otra dirección y acceso solo con inicio de sesión.
 
 ## Carpetas
@@ -52,13 +53,15 @@ Catálogo de productos estándar del taller. Cada producto tiene medidas que se 
 
 ## Agregar un producto
 
-Copia `app/productos/pozuelo.js`. Cada producto define:
+Copia `app/productos/meson.js` (o `pozuelo.js`). Cada producto define:
 
-- `medidas`: mínimo, máximo y valor por defecto.
-- `taller`: calibre, pestaña, etc.
+- `grupo`: el id del grupo del panel superior (`mesones`, `pozuelos`, …).
+- `medidas`: mínimo, máximo y valor por defecto. Una medida con `tipo: 'si-no'` sale como opción Sí/No; `visibleSi(m)` la muestra solo cuando aplica (ejemplo: altura del entrepaño).
+- `taller` y `ajustes`: valores del taller y cuáles se pueden cambiar en "Ajustes del taller".
+- `titulo(m)` y `archivo(m, t)`: título del PDF y nombre de los archivos.
 - `modelo3d()`: el 3D en cm, con el formato del digitalizador.
-- `piezas()`: láminas desarrolladas en mm, para el DXF.
+- `piezas()`: `{ lista, tubos }`. Láminas desarrolladas en mm (usa `bandeja()` de `comun.js`) y tubos que van como texto en el DXF.
 - `simulaciones` y `escena()`.
 - `ficha()`: datos que se muestran.
 
-Después regístralo en `PRODUCTOS` de `app/app.js`.
+Después regístralo en `PRODUCTOS` y ponle `producto` a su grupo en `GRUPOS` (`app/app.js`).

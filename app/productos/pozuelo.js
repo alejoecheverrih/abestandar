@@ -10,26 +10,27 @@
    arriba y cada pared termina en una pestaña que dobla 90° hacia afuera para apoyar o soldar en el mesón.
    Las 4 esquinas se sueldan y se pulen. */
 
-export const CALIBRES = { 20: 0.9, 18: 1.2, 16: 1.5, 14: 1.9 }; // calibre → espesor en mm
-
-/* Descuento por doblez a 90° (mm), con radio interior = espesor y factor K 0,44.
-   Es un valor de arranque: hay que reemplazarlo por el que use la dobladora del taller. */
-export function descuentoSugerido(e) {
-  const R = e, K = 0.44;
-  return Math.round((2 * (R + e) - (Math.PI / 2) * (R + K * e)) * 10) / 10;
-}
+import { CALIBRES, descuentoSugerido, fmt, mm, circulo, trasladar, bandeja } from './comun.js';
 
 export const pozuelo = {
   id: 'pozuelo',
   nombre: 'Pozuelo',
   categoria: 'Gastronomía',
   resumen: 'Poceta en lámina de inoxidable para empotrar en mesón. Fondo, paredes y pestaña en una sola pieza.',
+  grupo: 'pozuelos',
+  notaMedidas: 'cm · por dentro',
   medidas: [
     { id: 'largo', nombre: 'Largo', ayuda: 'de izquierda a derecha, por dentro', min: 25, max: 120, paso: 1, def: 50 },
     { id: 'ancho', nombre: 'Ancho', ayuda: 'de adelante hacia atrás, por dentro', min: 25, max: 60, paso: 1, def: 50 },
-    { id: 'profundo', nombre: 'Profundo', ayuda: 'del borde al fondo, por dentro', min: 10, max: 40, paso: 1, def: 30 },
+    { id: 'profundo', nombre: 'Profundo', ayuda: 'del borde al fondo, por dentro', min: 10, max: 40, paso: 1, def: 18 },
   ],
   taller: { acero: 'AISI 304', acabado: 'satinado', calibre: 18, pestana: 3, desague: 9, descuento: null },
+  ajustes: [
+    { id: 'pestana', nombre: 'Pestaña', unidad: 'cm', min: 1, max: 6, paso: 0.5 },
+    { id: 'desague', nombre: 'Desagüe Ø', unidad: 'cm', min: 4, max: 12, paso: 0.5 },
+  ],
+  titulo: (m) => `Pozuelo ${fmt(m.largo)} × ${fmt(m.ancho)} × ${fmt(m.profundo)} cm`,
+  archivo: (m, t) => `pozuelo-${m.largo}x${m.ancho}x${m.profundo}-cal${t.calibre}`,
 
   ficha(m, t) {
     const e = CALIBRES[t.calibre] / 10;
@@ -79,33 +80,19 @@ export const pozuelo = {
   piezas(m, t) {
     const e = CALIBRES[t.calibre], BD = t.descuento ?? descuentoSugerido(e);
     const F = t.pestana * 10, L = m.largo * 10, A = m.ancho * 10, P = m.profundo * 10;
-    const tramos = (centro) => [F - BD / 2, P + e - BD, centro + 2 * e - BD, P + e - BD, F - BD / 2];
-    const acum = (s) => s.reduce((a, v) => [...a, a[a.length - 1] + v], [0]);
-    const X = acum(tramos(L)), Y = acum(tramos(A)); // 6 posiciones: borde, doblez ×4, borde
-    const contorno = [
-      [X[2], Y[0]], [X[3], Y[0]], [X[3], Y[2]], [X[5], Y[2]], [X[5], Y[3]], [X[3], Y[3]],
-      [X[3], Y[5]], [X[2], Y[5]], [X[2], Y[3]], [X[0], Y[3]], [X[0], Y[2]], [X[2], Y[2]],
-    ];
-    const dobleces = [];
-    for (const i of [1, 4]) {
-      dobleces.push({ a: [X[i], Y[2]], b: [X[i], Y[3]], texto: 'PESTANA 90 AFUERA' });
-      dobleces.push({ a: [X[2], Y[i]], b: [X[3], Y[i]], texto: 'PESTANA 90 AFUERA' });
-    }
-    for (const i of [2, 3]) {
-      dobleces.push({ a: [X[i], Y[2]], b: [X[i], Y[3]], texto: 'PARED 90 ARRIBA' });
-      dobleces.push({ a: [X[2], Y[i]], b: [X[3], Y[i]], texto: 'PARED 90 ARRIBA' });
-    }
+    const b = bandeja({ ancho: L + 2 * e, alto: A + 2 * e, BD,
+      alas: [{ largo: P + e, texto: 'PARED 90 ARRIBA' }, { largo: F, texto: 'PESTANA 90 AFUERA' }] });
+    const [x0, y0, x1, y1] = b.centro;
     return {
       descuento: BD,
       lista: [{
         id: 'pozuelo-cruz', nombre: 'Pozuelo · lámina en cruz', cantidad: 1,
-        material: `${t.acero} ${t.acabado} cal. ${t.calibre} (${e} mm)`,
-        ancho: X[5], alto: Y[5], contorno,
-        circulos: [{ c: [(X[2] + X[3]) / 2, (Y[2] + Y[3]) / 2], r: t.desague * 5, texto: `DESAGUE D${t.desague * 10}` }],
-        dobleces,
-        cotasX: X, cotasY: Y,
-        notas: ['Esquinas soldadas y pulidas', `Descuento por doblez: ${String(BD).replace('.', ',')} mm por doblez de 90°`],
+        material: `${t.acero} ${t.acabado} cal. ${t.calibre} (${mm(e)} mm)`, ...b,
+        rotulo: [x0 + 10, y1 - 12, Math.max(4, Math.min(8, (x1 - x0) / 40))],
+        circulos: [{ c: [(x0 + x1) / 2, (y0 + y1) / 2], r: t.desague * 5, texto: `DESAGUE D${t.desague * 10}` }],
+        notas: ['Esquinas soldadas y pulidas', `Descuento por doblez: ${mm(BD)} mm por doblez de 90°`],
       }],
+      tubos: [],
     };
   },
 
@@ -139,23 +126,3 @@ export const pozuelo = {
   },
 };
 
-/* ---------- utilidades ---------- */
-export const fmt = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
-
-function circulo(cx, cy, z, r, n) {
-  return Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2;
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a), z];
-  });
-}
-
-function trasladar(p, [dx, dy, dz]) {
-  const m = (q) => [q[0] + dx, q[1] + dy, q[2] + dz];
-  const r = { ...p };
-  if (r.pos) r.pos = m(r.pos);
-  if (r.desde) { r.desde = m(r.desde); r.hasta = m(r.hasta); }
-  if (r.puntos) r.puntos = r.puntos.map(m);
-  if (r.huecos) r.huecos = r.huecos.map((h) => h.map(m));
-  if (r.centro) r.centro = m(r.centro);
-  return r;
-}

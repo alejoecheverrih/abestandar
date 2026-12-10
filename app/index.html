@@ -16,7 +16,7 @@
     <img src="img/marca-metal.png" alt="">
     <span><b>Estándar de modelos</b><small class="mono">AB INOXIDABLES</small></span>
   </a>
-  <nav><a href="#/catalogo" data-nav="catalogo">Catálogo</a></nav>
+  <nav id="nav" class="nav" aria-label="Objetos"></nav>
 </header>
 
 <!-- Catálogo -->
@@ -29,6 +29,16 @@
   <div id="tarjetas" class="tarjetas"></div>
 </section>
 
+<!-- Grupo sin producto todavía -->
+<section id="proximo" class="pagina" hidden>
+  <div class="intro prox">
+    <div id="proxIcono" class="prox__icono"></div>
+    <p class="mono eyebrow">PRÓXIMAMENTE</p>
+    <h1 id="proxTitulo"></h1>
+    <p>Este grupo todavía no tiene productos en el estándar. Mientras tanto, mira los <a href="#/p/meson">mesones</a> y los <a href="#/p/pozuelo">pozuelos</a>.</p>
+  </div>
+</section>
+
 <!-- Ficha de producto -->
 <section id="ficha" class="pagina" hidden>
   <aside class="panel">
@@ -36,7 +46,7 @@
     <h1 id="fNombre"></h1>
     <p id="fResumen" class="resumen"></p>
 
-    <h2 class="mono">Medidas <span>cm · por dentro</span></h2>
+    <h2 class="mono">Medidas <span id="fNota"></span></h2>
     <div id="medidas" class="medidas"></div>
 
     <dl id="datos" class="datos"></dl>
@@ -49,10 +59,7 @@
 
     <details class="taller">
       <summary>Ajustes del taller</summary>
-      <label>Calibre <select id="tCal"></select></label>
-      <label>Pestaña <span><input id="tPes" type="number" min="1" max="6" step="0.5"> cm</span></label>
-      <label>Desagüe Ø <span><input id="tDes" type="number" min="4" max="12" step="0.5"> cm</span></label>
-      <label>Descuento por doblez <span><input id="tBd" type="number" min="0" max="6" step="0.1"> mm</span></label>
+      <div id="tallerCampos"></div>
       <p class="nota">El descuento sugerido sale de una fórmula (radio = espesor, K 0,44). Cámbialo por el de la dobladora del taller para que el desarrollo salga exacto.</p>
     </details>
   </aside>
@@ -96,8 +103,12 @@
             <li><i class="l-doblez"></i>DOBLEZ · se marca, no se corta</li>
           </ul>
           <ul id="dxfNotas" class="notas"></ul>
+          <div id="dxfTubosCaja" hidden>
+            <p class="mono eyebrow">TUBOS · CORTE EN SIERRA</p>
+            <ul id="dxfTubos" class="tubos"></ul>
+          </div>
           <button id="dxfBajar" class="btn btn--arc" type="button">Descargar DXF</button>
-          <p class="nota">DXF R12 en milímetros, capas CORTE, DOBLEZ y TEXTO. En CorelDraw: Archivo › Importar y elige milímetros, escala 1:1.</p>
+          <p class="nota">Un solo DXF con todas las láminas, una al lado de la otra, y la lista de tubos como texto. DXF R12 en milímetros, capas CORTE, DOBLEZ y TEXTO. En CorelDraw: Archivo › Importar y elige milímetros, escala 1:1.</p>
         </div>
       </div>
     </div>

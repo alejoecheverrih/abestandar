@@ -1,39 +1,57 @@
 /* AB Inoxidables · Estándar de modelos.
-   Catálogo (#/) y ficha de producto (#/p/<id>?largo=..&ancho=..). La ficha controla el visor 3D,
-   que va en un iframe en modo incrustado (../visor/index.html?embed=1) y expone window.abVisor. */
-import { pozuelo, CALIBRES, descuentoSugerido, fmt } from './productos/pozuelo.js';
+   Panel superior por objetos (Mesas, Estufas, Campanas, Mesones, Pozuelos), catálogo (#/catalogo),
+   ficha de producto (#/p/<id>?largo=..) y grupos sin producto todavía (#/c/<grupo>).
+   La ficha controla el visor 3D, que va en un iframe en modo incrustado (visor/index.html?embed=1)
+   y expone window.abVisor. */
+import { CALIBRES, descuentoSugerido, mm } from './productos/comun.js';
+import { pozuelo } from './productos/pozuelo.js';
+import { meson } from './productos/meson.js';
 import { dxf, svgPieza, bajar } from './dxf.js';
 import { nuevaPagina, armarPdf, canvasAJpeg } from './pdf.js';
 
-const PRODUCTOS = [pozuelo];
-const PROXIMOS = [
-  { nombre: 'Mesón', categoria: 'Gastronomía', icono: 'meson' },
-  { nombre: 'Estufa', categoria: 'Gastronomía', icono: 'estufa' },
-  { nombre: 'Campana', categoria: 'Gastronomía', icono: 'campana' },
-  { nombre: 'Pasamanos', categoria: 'Arquitectura', icono: 'pasamanos' },
+const PRODUCTOS = [pozuelo, meson];
+/* Panel superior: un grupo por tipo de objeto. Los que no tienen producto muestran "próximamente". */
+const GRUPOS = [
+  { id: 'mesas', nombre: 'Mesas', icono: 'mesa' },
+  { id: 'estufas', nombre: 'Estufas', icono: 'estufa' },
+  { id: 'campanas', nombre: 'Campanas', icono: 'campana' },
+  { id: 'mesones', nombre: 'Mesones', icono: 'meson', producto: 'meson' },
+  { id: 'pozuelos', nombre: 'Pozuelos', icono: 'pozuelo', producto: 'pozuelo' },
 ];
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-/* ---------- Íconos de línea para las tarjetas (isométrico simple) ---------- */
+/* ---------- Íconos de línea (isométrico simple) ---------- */
 const ICONOS = {
   pozuelo: '<path d="M20 44 60 24l40 20-40 20Z"/><path d="M32 44 60 30l28 14-28 14Z"/><path d="M32 44v14l28 14 28-14V44"/><path d="M60 58v14"/><ellipse cx="60" cy="62" rx="4" ry="2"/>',
   meson: '<path d="M16 40 60 20l44 20-44 20Z"/><path d="M16 40v6l44 20 44-20v-6"/><path d="M22 49v30M60 66v30M98 49v30"/><path d="M22 70l38 17 38-17"/>',
+  mesa: '<path d="M14 42 60 22l46 20-46 20Z"/><path d="M14 42v4l46 20 46-20v-4"/><path d="M20 48v34M60 66v28M100 48v34"/>',
   estufa: '<path d="M18 40 60 20l42 20-42 20Z"/><path d="M18 40v34l42 20 42-20V40"/><path d="M60 60v34"/><ellipse cx="44" cy="40" rx="7" ry="3.5"/><ellipse cx="72" cy="34" rx="7" ry="3.5"/><path d="M30 64l18 8M30 72l18 8"/>',
   campana: '<path d="M44 14l16-8 16 8-16 8Z"/><path d="M44 14v12M76 14v12M60 22v12"/><path d="M44 26 14 50l46 22 46-22-30-24"/><path d="M14 50v6l46 22 46-22v-6"/>',
-  pasamanos: '<path d="M14 92l92-46"/><path d="M14 92v-8l92-46v8"/><path d="M26 34l80-40" opacity=".0"/><path d="M22 52l80-40"/><path d="M28 84V49M52 72V37M76 60V25M100 48V13"/>',
 };
 const icono = (k) => `<svg viewBox="0 0 120 100" aria-hidden="true">${ICONOS[k] || ''}</svg>`;
 
+function pintarNav(activo) {
+  $('#nav').innerHTML = GRUPOS.map((g) => {
+    const href = g.producto ? `#/p/${g.producto}` : `#/c/${g.id}`;
+    return `<a href="${href}" class="${g.id === activo ? 'on' : ''}${g.producto ? '' : ' prox'}"${g.id === activo ? ' aria-current="page"' : ''}>${esc(g.nombre)}</a>`;
+  }).join('');
+}
+
 function pintarCatalogo() {
-  $('#tarjetas').innerHTML =
-    PRODUCTOS.map((p) => `<a class="tarjeta" href="#/p/${p.id}">
-      ${icono(p.id)}<span class="mono">${esc(p.categoria.toUpperCase())}</span><h3>${esc(p.nombre)}</h3>
-      <p>${esc(p.resumen)}</p><span class="cta">Configurar →</span></a>`).join('') +
-    PROXIMOS.map((p) => `<div class="tarjeta tarjeta--prox" aria-disabled="true">
-      ${icono(p.icono)}<span class="mono">${esc(p.categoria.toUpperCase())}</span><h3>${esc(p.nombre)}</h3>
-      <p>Próximamente en el estándar.</p></div>`).join('');
+  $('#tarjetas').innerHTML = GRUPOS.map((g) => {
+    const p = PRODUCTOS.find((x) => x.id === g.producto);
+    return p
+      ? `<a class="tarjeta" href="#/p/${p.id}">${icono(g.icono)}<span class="mono">${esc(g.nombre.toUpperCase())}</span><h3>${esc(p.nombre)}</h3><p>${esc(p.resumen)}</p><span class="cta">Configurar →</span></a>`
+      : `<a class="tarjeta tarjeta--prox" href="#/c/${g.id}">${icono(g.icono)}<span class="mono">${esc(g.nombre.toUpperCase())}</span><h3>${esc(g.nombre)}</h3><p>Próximamente en el estándar.</p></a>`;
+  }).join('');
+}
+
+function pintarProximo(g) {
+  $('#proxIcono').innerHTML = icono(g.icono);
+  $('#proxTitulo').textContent = g.nombre;
 }
 
 /* ---------- Visor incrustado ---------- */
@@ -44,11 +62,42 @@ const visorListo = new Promise((ok) => {
 });
 
 /* ---------- Estado de la ficha ---------- */
-let prod = null, med = {}, tal = {}, modo = 'producto', escena = null;
+let prod = null, med = {}, tal = {}, modo = 'producto', escena = null, bdManual = false;
+
+const esSiNo = (m) => m.tipo === 'si-no';
+const limitar = (m, v) => esSiNo(m) ? (Number(v) ? 1 : 0) : clamp(Number.isFinite(v) ? Math.round(v / m.paso) * m.paso : m.def, m.min, m.max);
 
 function leerHash() {
   const [ruta, q] = location.hash.slice(1).split('?');
   return { partes: ruta.split('/').filter(Boolean), qs: new URLSearchParams(q || '') };
+}
+
+/* Un control por medida: número (campo + barra) o sí/no (dos opciones). */
+function controlPanel(m) {
+  if (esSiNo(m)) return `
+    <div class="medida medida--sino" data-id="${m.id}">
+      <span class="etq"><b>${esc(m.nombre)}</b><small>${esc(m.ayuda)}</small></span>
+      <div class="sino" role="radiogroup" aria-label="${esc(m.nombre)}">
+        <label><input type="radio" name="p-${m.id}" value="1" data-med="${m.id}"><span>Sí</span></label>
+        <label><input type="radio" name="p-${m.id}" value="0" data-med="${m.id}"><span>No</span></label>
+      </div>
+    </div>`;
+  return `
+    <div class="medida" data-id="${m.id}">
+      <label for="n-${m.id}"><b>${esc(m.nombre)}</b><small>${esc(m.ayuda)}</small></label>
+      <div class="campo"><input id="n-${m.id}" data-med="${m.id}" type="number" inputmode="decimal" min="${m.min}" max="${m.max}" step="${m.paso}"><span>cm</span></div>
+      <input type="range" data-med="${m.id}" min="${m.min}" max="${m.max}" step="${m.paso}" aria-label="${esc(m.nombre)}">
+      <div class="rango mono"><span>${m.min}</span><span>${m.max}</span></div>
+    </div>`;
+}
+function controlVisor(m) {
+  if (esSiNo(m)) return `
+    <div class="mv-sino" data-id="${m.id}"><span>${esc(m.nombre)}</span>
+      <div class="sino sino--chico" role="radiogroup" aria-label="${esc(m.nombre)}">
+        <label><input type="radio" name="v-${m.id}" value="1" data-med="${m.id}"><span>Sí</span></label>
+        <label><input type="radio" name="v-${m.id}" value="0" data-med="${m.id}"><span>No</span></label>
+      </div></div>`;
+  return `<label data-id="${m.id}"><span>${esc(m.corto || m.nombre)}</span><input data-med="${m.id}" type="number" inputmode="decimal" min="${m.min}" max="${m.max}" step="${m.paso}" title="${esc(m.ayuda)} · de ${m.min} a ${m.max} cm"><small>cm</small></label>`;
 }
 
 function abrirFicha(p, qs) {
@@ -56,59 +105,70 @@ function abrirFicha(p, qs) {
   med = Object.fromEntries(p.medidas.map((m) => [m.id, limitar(m, Number(qs.get(m.id) ?? m.def))]));
   tal = { ...p.taller };
   if (CALIBRES[qs.get('cal')]) tal.calibre = Number(qs.get('cal'));
-  $('#fCat').textContent = p.categoria;
+  $('#fCat').textContent = GRUPOS.find((g) => g.id === p.grupo)?.nombre || p.categoria;
   $('#fNombre').textContent = p.nombre;
   $('#fResumen').textContent = p.resumen;
-  $('#medidas').innerHTML = p.medidas.map((m) => `
-    <div class="medida" data-id="${m.id}">
-      <label for="n-${m.id}"><b>${esc(m.nombre)}</b><small>${esc(m.ayuda)}</small></label>
-      <div class="campo"><input id="n-${m.id}" type="number" inputmode="decimal" min="${m.min}" max="${m.max}" step="${m.paso}" value="${med[m.id]}"><span>cm</span></div>
-      <input type="range" min="${m.min}" max="${m.max}" step="${m.paso}" value="${med[m.id]}" aria-label="${esc(m.nombre)}">
-      <div class="rango mono"><span>${m.min}</span><span>${m.max}</span></div>
-    </div>`).join('');
-  // Las mismas medidas, sobre la imagen 3D: se escriben y el modelo cambia mientras escribes
-  $('#medVisor').innerHTML = `<p class="mono">MEDIDAS · CM POR DENTRO</p>` + p.medidas.map((m) => `
-    <label><span>${esc(m.nombre)}</span><input data-med="${m.id}" type="number" inputmode="decimal" min="${m.min}" max="${m.max}" step="${m.paso}" value="${med[m.id]}" title="${esc(m.ayuda)} · de ${m.min} a ${m.max} cm"><small>cm</small></label>`).join('');
-  for (const el of document.querySelectorAll('.medida')) {
-    el.querySelector('[type=number]').dataset.med = el.dataset.id;
-    el.querySelector('[type=range]').dataset.med = el.dataset.id;
-  }
+  $('#fNota').textContent = p.notaMedidas;
+  $('#medidas').innerHTML = p.medidas.map(controlPanel).join('');
+  $('#medVisor').innerHTML = `<p class="mono">MEDIDAS · ${esc(p.notaMedidas.toUpperCase())}</p>` + p.medidas.map(controlVisor).join('');
   for (const inp of document.querySelectorAll('[data-med]')) {
     const m = p.medidas.find((x) => x.id === inp.dataset.med);
-    if (inp.type === 'range') {
+    if (inp.type === 'radio') inp.onchange = () => inp.checked && cambiar(m, inp.value, false, inp);
+    else if (inp.type === 'range') {
       inp.oninput = () => cambiar(m, inp.value, true, inp);
       inp.onchange = () => cambiar(m, inp.value, false, inp);
     } else {
       // mientras escribe: si el número ya es válido, el 3D se ajusta sin mover la cámara
-      inp.oninput = () => { const v = Number(inp.value); inp.classList.toggle('fuera', !(v >= m.min && v <= m.max)); if (v >= m.min && v <= m.max) cambiar(m, v, true, inp); };
+      inp.oninput = () => { const v = Number(inp.value); const ok = v >= m.min && v <= m.max; inp.classList.toggle('fuera', !ok); if (ok) cambiar(m, v, true, inp); };
       inp.onchange = () => { inp.classList.remove('fuera'); cambiar(m, limitar(m, Number(inp.value)), false); };
       inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
     }
   }
-  // ajustes del taller
-  $('#tCal').innerHTML = Object.entries(CALIBRES).map(([c, e]) => `<option value="${c}">Cal. ${c} · ${String(e).replace('.', ',')} mm</option>`).join('');
-  $('#tCal').value = tal.calibre;
-  $('#tPes').value = tal.pestana; $('#tDes').value = tal.desague;
-  sugerirDescuento();
-  $('#tCal').onchange = () => { tal.calibre = Number($('#tCal').value); if (!bdManual) sugerirDescuento(); refrescar(false); };
-  $('#tPes').onchange = () => { tal.pestana = clamp(Number($('#tPes').value) || 3, 1, 6); $('#tPes').value = tal.pestana; refrescar(false); };
-  $('#tDes').onchange = () => { tal.desague = clamp(Number($('#tDes').value) || 9, 4, 12); $('#tDes').value = tal.desague; refrescar(false); };
-  $('#tBd').onchange = () => { bdManual = true; tal.descuento = clamp(Number($('#tBd').value) || 0, 0, 6); refrescar(false); };
+  p.medidas.forEach((m) => sincronizar(m));
+  visibles();
+  pintarTaller();
   $('#escenas').innerHTML = p.simulaciones.map((s) => `<button type="button" data-s="${s.id}" title="${esc(s.detalle)}">${esc(s.nombre)}</button>`).join('');
   document.querySelectorAll('#escenas button').forEach((b) => (b.onclick = () => simular(b.dataset.s)));
+  $('#dxf').hidden = true;
   modoProducto(true);
 }
 
-let bdManual = false;
+/* Todos los controles de una medida (panel, barra, imagen) muestran el mismo valor. */
+function sincronizar(m, origen) {
+  for (const inp of document.querySelectorAll(`[data-med="${m.id}"]`)) {
+    if (inp === origen) continue;
+    if (inp.type === 'radio') inp.checked = Number(inp.value) === med[m.id];
+    else inp.value = med[m.id];
+  }
+}
+/* Medidas que dependen de otra (la altura del entrepaño solo si lleva entrepaño). */
+function visibles() {
+  for (const m of prod.medidas) {
+    const ver = !m.visibleSi || m.visibleSi(med);
+    document.querySelectorAll(`[data-id="${m.id}"]`).forEach((el) => (el.hidden = !ver));
+  }
+}
+
+function pintarTaller() {
+  const campos = [`<label>Calibre <select id="tCal">${Object.entries(CALIBRES).map(([c, e]) => `<option value="${c}">Cal. ${c} · ${mm(e)} mm</option>`).join('')}</select></label>`]
+    .concat((prod.ajustes || []).map((a) => `<label>${esc(a.nombre)} <span><input data-aj="${a.id}" type="number" min="${a.min}" max="${a.max}" step="${a.paso}" value="${tal[a.id]}"> ${esc(a.unidad)}</span></label>`))
+    .concat(`<label>Descuento por doblez <span><input id="tBd" type="number" min="0" max="6" step="0.1"> mm</span></label>`);
+  $('#tallerCampos').innerHTML = campos.join('');
+  $('#tCal').value = tal.calibre;
+  sugerirDescuento();
+  $('#tCal').onchange = () => { tal.calibre = Number($('#tCal').value); if (!bdManual) sugerirDescuento(); refrescar(false); };
+  $('#tBd').onchange = () => { bdManual = true; tal.descuento = clamp(Number($('#tBd').value) || 0, 0, 6); $('#tBd').value = tal.descuento; refrescar(false); };
+  for (const inp of document.querySelectorAll('[data-aj]')) {
+    const a = prod.ajustes.find((x) => x.id === inp.dataset.aj);
+    inp.onchange = () => { tal[a.id] = clamp(Number(inp.value) || prod.taller[a.id], a.min, a.max); inp.value = tal[a.id]; refrescar(false); };
+  }
+}
 function sugerirDescuento() { bdManual = false; tal.descuento = descuentoSugerido(CALIBRES[tal.calibre]); $('#tBd').value = tal.descuento; }
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const limitar = (m, v) => clamp(Number.isFinite(v) ? Math.round(v / m.paso) * m.paso : m.def, m.min, m.max);
-
 function cambiar(m, v, arrastrando, origen) {
-  med[m.id] = Number(v);
-  // todos los campos de esa medida (panel, barra y los de la imagen) muestran el mismo valor
-  for (const inp of document.querySelectorAll(`[data-med="${m.id}"]`)) if (inp !== origen) inp.value = med[m.id];
+  med[m.id] = limitar(m, Number(v));
+  sincronizar(m, origen);
+  visibles();
   refrescar(arrastrando);
 }
 
@@ -139,26 +199,29 @@ function simular(id) {
 }
 function pintarEscena(mantener) {
   const m = prod.escena(med, tal);
-  $('#pieSim').textContent = `${escena.nombre.toUpperCase()} · ${m.nombre.toUpperCase()}`;
-  visorListo.then((v) => { v.cargar(m, { mantener, ambiente: escena.ambiente }); v.cotas(true); });
+  $('#pieSim').textContent = `${escena.nombre.toUpperCase()} · ${prod.titulo(med).toUpperCase()}`;
+  visorListo.then((v) => { v.cargar(m, { mantener, ambiente: escena.ambiente }); v.cotas(true); if (!mantener) { v.orto(false); v.vista('iso'); } });
 }
 
 /* ---------- DXF ---------- */
-let piezasDxf = null;
+let piezasDxf = null, piezaVista = 0;
 function pintarDxf() {
   piezasDxf = prod.piezas(med, tal);
-  const p = piezasDxf.lista[0];
-  $('#dxfTitulo').textContent = `${prod.nombre} ${fmt(med.largo)} × ${fmt(med.ancho)} × ${fmt(med.profundo)} cm`;
+  const lista = piezasDxf.lista;
+  piezaVista = Math.min(piezaVista, lista.length - 1);
+  const p = lista[piezaVista];
+  $('#dxfTitulo').textContent = prod.titulo(med);
   $('#dxfVista').innerHTML = svgPieza(p);
-  $('#dxfPiezas').innerHTML = piezasDxf.lista.map((x) => `<li><b>${esc(x.nombre)}</b><span class="mono">${x.cantidad} × · ${Math.round(x.ancho)} × ${Math.round(x.alto)} mm</span><small>${esc(x.material)}</small></li>`).join('');
-  $('#dxfNotas').innerHTML = p.notas.map((n) => `<li>${esc(n)}</li>`).join('');
+  $('#dxfPiezas').innerHTML = lista.map((x, i) => `<li><button type="button" data-i="${i}" class="${i === piezaVista ? 'on' : ''}"><b>${esc(x.nombre)}</b><span class="mono">${x.cantidad} × · ${Math.round(x.ancho)} × ${Math.round(x.alto)} mm</span><small>${esc(x.material)}</small></button></li>`).join('');
+  document.querySelectorAll('#dxfPiezas button').forEach((b) => (b.onclick = () => { piezaVista = Number(b.dataset.i); pintarDxf(); }));
+  const tubos = piezasDxf.tubos || [];
+  $('#dxfTubosCaja').hidden = !tubos.length;
+  $('#dxfTubos').innerHTML = tubos.map((t) => `<li><b>${t.cantidad} × ${esc(t.nombre)}</b><span>${esc(t.perfil)}${t.largo ? ` · <span class="mono">${t.largo} mm</span>` : ''}</span></li>`).join('');
+  $('#dxfNotas').innerHTML = (p.notas || []).map((n) => `<li>${esc(n)}</li>`).join('');
 }
-$('#bDxf').onclick = () => { pintarDxf(); $('#dxf').hidden = false; };
+$('#bDxf').onclick = () => { piezaVista = 0; pintarDxf(); $('#dxf').hidden = false; };
 $('#dxfCerrar').onclick = () => { $('#dxf').hidden = true; };
-$('#dxfBajar').onclick = () => {
-  const nombre = `${prod.id}-${med.largo}x${med.ancho}x${med.profundo}-cal${tal.calibre}.dxf`;
-  bajar(dxf(piezasDxf.lista), nombre);
-};
+$('#dxfBajar').onclick = () => bajar(dxf(piezasDxf.lista, piezasDxf.tubos || []), prod.archivo(med, tal) + '.dxf');
 addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#dxf').hidden = true; });
 
 /* ---------- PDF de vistas: simulación, isométrico, lado izquierdo, lado derecho y vista superior ---------- */
@@ -174,7 +237,7 @@ async function exportarPdf() {
     const v = await visorListo;
     const cotasOn = $('#bCotas').classList.contains('on');
     v.giro(false); $('#bGiro').classList.remove('on');
-    // 1. simulación en la cocina
+    // 1. simulación en su espacio
     v.cargar(prod.escena(med, tal), { ambiente: prod.simulaciones[0].ambiente }); v.cotas(true);
     const sim = await foto(v, 'iso', false);
     // 2. el producto solo, con cotas
@@ -188,7 +251,7 @@ async function exportarPdf() {
     v.orto(false); v.cotas(cotasOn);
     if (modo === 'simulacion') pintarEscena(false); else { v.cargar(prod.modelo3d(med, tal), { ambiente: false }); v.vista($('#vistas .on')?.dataset.v || 'iso'); }
 
-    const titulo = `${prod.nombre} ${fmt(med.largo)} × ${fmt(med.ancho)} × ${fmt(med.profundo)} cm`;
+    const titulo = prod.titulo(med);
     const fecha = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
     const datos = prod.ficha(med, tal);
     const NEGRO = [0.05, 0.06, 0.07], BLANCO = [1, 1, 1], GRIS = [0.6, 0.62, 0.64], AZUL = [0.12, 0.31, 0.56], TINTA = [0.07, 0.08, 0.09];
@@ -204,7 +267,7 @@ async function exportarPdf() {
       const col = 770 / datos.length;
       datos.forEach(([k, val], i) => {
         pg.texto(36 + i * col, 556, 7, k.toUpperCase(), GRIS);
-        pg.texto(36 + i * col, 572, 9, val, TINTA, true);
+        pg.texto(36 + i * col, 572, 8.5, val, TINTA, true);
       });
     };
     const p1 = nuevaPagina();
@@ -220,9 +283,8 @@ async function exportarPdf() {
       p2.imagen(img, x, y + 8, 379, 206);
     });
     pie(p2);
-    const nombre = `${prod.id}-${med.largo}x${med.ancho}x${med.profundo}-vistas.pdf`;
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(armarPdf([p1, p2], titulo)); a.download = nombre; a.click();
+    a.href = URL.createObjectURL(armarPdf([p1, p2], titulo)); a.download = prod.archivo(med, tal) + '-vistas.pdf'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     b.textContent = 'PDF descargado';
   } catch (e) { console.error(e); b.textContent = 'No se pudo exportar'; }
@@ -244,13 +306,17 @@ $('#bVolver').onclick = () => modoProducto(true);
 /* ---------- Rutas ---------- */
 function ruta() {
   const { partes, qs } = leerHash();
-  if (!partes.length && PRODUCTOS.length === 1) { location.replace('#/p/' + PRODUCTOS[0].id); return; } // por ahora solo el pozuelo
+  if (!partes.length) { location.replace('#/p/pozuelo'); return; }
   const p = partes[0] === 'p' && PRODUCTOS.find((x) => x.id === partes[1]);
-  $('#catalogo').hidden = !!p; $('#ficha').hidden = !p;
-  $('#dxf').hidden = true;
-  document.body.dataset.pagina = p ? 'ficha' : 'catalogo';
-  if (p) { if (prod !== p) abrirFicha(p, qs); }
-  else { prod = null; pintarCatalogo(); }
+  const g = partes[0] === 'c' && GRUPOS.find((x) => x.id === partes[1]);
+  if (g && g.producto) { location.replace('#/p/' + g.producto); return; }
+  const pagina = p ? 'ficha' : g ? 'proximo' : 'catalogo';
+  $('#catalogo').hidden = pagina !== 'catalogo'; $('#ficha').hidden = pagina !== 'ficha'; $('#proximo').hidden = pagina !== 'proximo';
+  document.body.dataset.pagina = pagina;
+  pintarNav(p ? p.grupo : g ? g.id : null);
+  if (p) { if (prod !== p) abrirFicha(p, qs); return; }
+  prod = null;
+  if (g) pintarProximo(g); else pintarCatalogo();
 }
 addEventListener('hashchange', ruta);
 ruta();
