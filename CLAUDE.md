@@ -12,7 +12,8 @@ Estándar de modelos de AB Inoxidables (taller de acero inoxidable en Medellín)
   - Si cambias el importmap de `app/visor/index.html`, corre `python3 herramientas/hash_importmap.py`.
 - Unidades:
   - 3D en cm, con z hacia arriba (formato del digitalizador del repositorio `abinoxidables`).
-  - DXF en mm, versión R12, con capas CORTE, DOBLEZ y TEXTO.
+  - DXF en mm, versión R12, con capas CORTE (color 7, continua), DOBLEZ (color 1 rojo, CENTER: trazo y punto, como los planos del taller) y TEXTO. Los textos van en ASCII.
+- El visor tiene despiece (`abVisor.despiece(f)`): cada pieza se aleja del centro; las cotas se ocultan mientras está despiezado.
 - El descuento por doblez es provisional (fórmula con K 0,44) hasta tener el valor de la dobladora del taller.
 - Identidad visual del sitio:
   - Colores: grafito, grises fríos y azul acero `#1f4f8f`.

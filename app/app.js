@@ -130,6 +130,7 @@ function abrirFicha(p, qs) {
   $('#escenas').innerHTML = p.simulaciones.map((s) => `<button type="button" data-s="${s.id}" title="${esc(s.detalle)}">${esc(s.nombre)}</button>`).join('');
   document.querySelectorAll('#escenas button').forEach((b) => (b.onclick = () => simular(b.dataset.s)));
   $('#dxf').hidden = true;
+  $('#rDesp').value = 0; $('#rDesp').closest('.despiece').classList.remove('on');
   modoProducto(true);
 }
 
@@ -186,6 +187,7 @@ function modoProducto(encuadrar) {
   $('#barraProducto').hidden = false; $('#barraSim').hidden = true; $('#pieSim').hidden = true;
   $('#bSim').classList.remove('on');
   refrescar(false, !encuadrar);
+  visorListo.then((v) => v.despiece(factorDesp()));
   if (encuadrar) visorListo.then((v) => { v.cargar(prod.modelo3d(med, tal), { ambiente: false }); v.vista('iso'); });
 }
 
@@ -195,6 +197,7 @@ function simular(id) {
   $('#barraProducto').hidden = true; $('#barraSim').hidden = false; $('#pieSim').hidden = false;
   document.querySelectorAll('#escenas button').forEach((b) => b.classList.toggle('on', b.dataset.s === escena.id));
   $('#bSim').classList.add('on');
+  visorListo.then((v) => v.despiece(0));
   pintarEscena(false);
 }
 function pintarEscena(mantener) {
@@ -237,6 +240,7 @@ async function exportarPdf() {
     const v = await visorListo;
     const cotasOn = $('#bCotas').classList.contains('on');
     v.giro(false); $('#bGiro').classList.remove('on');
+    v.despiece(0);
     // 1. simulación en su espacio
     v.cargar(prod.escena(med, tal), { ambiente: prod.simulaciones[0].ambiente }); v.cotas(true);
     const sim = await foto(v, 'iso', false);
@@ -248,7 +252,7 @@ async function exportarPdf() {
       ['LADO DERECHO', await foto(v, 'lateral', true)],
       ['VISTA SUPERIOR', await foto(v, 'planta', true)],
     ];
-    v.orto(false); v.cotas(cotasOn);
+    v.orto(false); v.cotas(cotasOn); if (modo !== 'simulacion') v.despiece(factorDesp());
     if (modo === 'simulacion') pintarEscena(false); else { v.cargar(prod.modelo3d(med, tal), { ambiente: false }); v.vista($('#vistas .on')?.dataset.v || 'iso'); }
 
     const titulo = prod.titulo(med);
@@ -294,6 +298,9 @@ $('#bPdf').onclick = exportarPdf;
 window.exportarPdf = exportarPdf; // para pruebas desde la consola
 
 /* ---------- Barra del visor ---------- */
+// Despiece: 0 = armado, 100 = piezas bien separadas. No aplica en la simulación ni en el PDF.
+const factorDesp = () => (Number($('#rDesp').value) / 100) * 0.9;
+$('#rDesp').oninput = () => { $('#rDesp').closest('.despiece').classList.toggle('on', factorDesp() > 0); visorListo.then((v) => v.despiece(factorDesp())); };
 document.querySelectorAll('#vistas button').forEach((b) => (b.onclick = () => {
   document.querySelectorAll('#vistas button').forEach((x) => x.classList.toggle('on', x === b));
   visorListo.then((v) => v.vista(b.dataset.v));

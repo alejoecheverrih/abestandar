@@ -2,12 +2,14 @@
 
    El DXF es R12 (AC1009), el más compatible: CorelDraw, LibreCAD, AutoCAD y las máquinas de corte lo abren.
    Unidades en milímetros. Capas:
-     CORTE   (rojo, continua)   contorno exterior y huecos: lo que corta la máquina
-     DOBLEZ  (azul, punteada)   líneas de doblez: se marcan, no se cortan
+     CORTE   (blanco/negro, continua)  contorno exterior y huecos: lo que corta la máquina
+     DOBLEZ  (rojo, trazo y punto)     líneas de doblez: se marcan, no se cortan
+   Los dobleces siguen la convención de los planos del taller (capa CEN del tanque de freidora):
+   color 1 rojo y tipo de línea CENTER, a una escala de unos 40 mm por ciclo.
      TEXTO   (blanco/negro)     nombre de la pieza, material y la indicación de cada doblez
    Los textos van sin tildes porque R12 no maneja bien UTF-8. */
 
-const sinTildes = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ñ/gi, 'n').replace(/°/g, '%%d');
+const sinTildes = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ñ/gi, 'n').replace(/°/g, '%%d').replace(/[·•]/g, '-').replace(/[^\x20-\x7e]/g, '');
 const n = (x) => (Math.round(x * 1000) / 1000).toString();
 
 export function dxf(piezas, tubos = []) {
@@ -21,10 +23,10 @@ export function dxf(piezas, tubos = []) {
   g(0, 'SECTION'); g(2, 'TABLES');
   g(0, 'TABLE'); g(2, 'LTYPE'); g(70, 2);
   g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid line'); g(72, 65); g(73, 0); g(40, 0);
-  g(0, 'LTYPE'); g(2, 'DASHED'); g(70, 0); g(3, '__ __ __'); g(72, 65); g(73, 2); g(40, 15); g(49, 10); g(49, -5);
+  g(0, 'LTYPE'); g(2, 'CENTER'); g(70, 0); g(3, '____ _ ____ _ ____'); g(72, 65); g(73, 4); g(40, 40); g(49, 25); g(49, -5); g(49, 5); g(49, -5);
   g(0, 'ENDTAB');
   g(0, 'TABLE'); g(2, 'LAYER'); g(70, 3);
-  for (const [nombre, color, tipo] of [['CORTE', 1, 'CONTINUOUS'], ['DOBLEZ', 5, 'DASHED'], ['TEXTO', 7, 'CONTINUOUS']]) {
+  for (const [nombre, color, tipo] of [['CORTE', 7, 'CONTINUOUS'], ['DOBLEZ', 1, 'CENTER'], ['TEXTO', 7, 'CONTINUOUS']]) {
     g(0, 'LAYER'); g(2, nombre); g(70, 0); g(62, color); g(6, tipo);
   }
   g(0, 'ENDTAB');
@@ -41,7 +43,7 @@ export function dxf(piezas, tubos = []) {
     for (const c of p.circulos || []) { const [x, y] = P(c.c); g(0, 'CIRCLE'); g(8, 'CORTE'); g(10, n(x)); g(20, n(y)); g(40, n(c.r)); }
     for (const d of p.dobleces || []) {
       const [x1, y1] = P(d.a), [x2, y2] = P(d.b);
-      g(0, 'LINE'); g(8, 'DOBLEZ'); g(6, 'DASHED'); g(10, n(x1)); g(20, n(y1)); g(11, n(x2)); g(21, n(y2));
+      g(0, 'LINE'); g(8, 'DOBLEZ'); g(6, 'CENTER'); g(62, 1); g(10, n(x1)); g(20, n(y1)); g(11, n(x2)); g(21, n(y2));
     }
     const texto = (x, y, h, s, rot = 0) => { g(0, 'TEXT'); g(8, 'TEXTO'); g(10, n(x)); g(20, n(y)); g(40, n(h)); g(1, sinTildes(s)); if (rot) g(50, rot); };
     // rótulo dentro de la zona central de la pieza

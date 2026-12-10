@@ -300,7 +300,49 @@ function construir(m) {
 
   $('#vacio').style.display = meshes.length ? 'none' : 'grid';
   $('#sel').style.display = 'none';
+  prepararDespiece();
   encuadrar();
+}
+
+/* ---------- Despiece: cada pieza se aleja del centro del producto en la dirección de su propio centro.
+   factor 0 = armado; 1 = cada pieza se aleja tanto como su distancia al centro. Las cotas se ocultan
+   mientras está despiezado porque ya no coinciden con las piezas. */
+let factorDespiece = 0, cotasUsuario = true;
+const despCentro = new THREE.Vector3();
+function prepararDespiece() {
+  scene.updateMatrixWorld(true);
+  const propias = meshes.filter((m) => m.userData.p.grupo !== 'Contexto');
+  const caja = new THREE.Box3();
+  for (const m of propias) {
+    m.userData.base = m.position.clone();
+    const c = new THREE.Box3().setFromObject(m, true).getCenter(new THREE.Vector3());
+    m.userData.centro = piezasG.worldToLocal(c);
+    caja.expandByPoint(m.userData.centro);
+  }
+  caja.getCenter(despCentro);
+  aplicarDespiece();
+}
+/* Tamaño del conjunto con el despiece f (en unidades del modelo): sirve para alejar la cámara al separar. */
+function tamanoDespiece(f) {
+  const caja = new THREE.Box3();
+  for (const m of meshes) if (m.userData.base) caja.expandByPoint(m.userData.centro.clone().sub(despCentro).multiplyScalar(1 + f));
+  return caja.getSize(new THREE.Vector3()).length() || 1;
+}
+function aplicarDespiece(fAnterior) {
+  if (fAnterior !== undefined && fAnterior !== factorDespiece && meshes.length) {
+    const k = tamanoDespiece(factorDespiece) / tamanoDespiece(fAnterior);
+    if (camera.isOrthographicCamera) { camera.zoom /= k; camera.updateProjectionMatrix(); }
+    else { const off = camera.position.clone().sub(controls.target).multiplyScalar(k); camera.position.copy(controls.target).add(off); }
+    controls.update();
+  }
+  for (const m of meshes) {
+    if (!m.userData.base) continue;
+    m.position.copy(m.userData.base).addScaledVector(m.userData.centro.clone().sub(despCentro), factorDespiece);
+  }
+  // la grilla y la sombra bajan con la pieza más baja
+  if (meshes.length) { scene.updateMatrixWorld(true); grid.position.y = sombra.position.y = cajaPropia().min.y - 0.0005; }
+  const ver = cotasUsuario && factorDespiece === 0;
+  cotasG.visible = ver; $('#labels').style.display = ver ? '' : 'none';
 }
 
 let fotos = [], fotoI = 0;
@@ -770,7 +812,8 @@ window.abVisor = {
     construir(m);
   },
   vista: (v) => vista(v),
-  cotas(on) { cotasG.visible = on; $('#vcotas').classList.toggle('on', on); $('#labels').style.display = on ? '' : 'none'; },
+  cotas(on) { cotasUsuario = on; $('#vcotas').classList.toggle('on', on); aplicarDespiece(); },
+  despiece(f) { const ant = factorDespiece; factorDespiece = Math.max(0, Number(f) || 0); aplicarDespiece(ant); },
   giro(on) { controls.autoRotate = on; $('#giro').classList.toggle('on', on); },
   png: () => new Promise((ok) => { render(); canvas.toBlob(ok); }),
   orto(on) { $('#orto').classList.toggle('on', on); ajustarOrto(); usarCamara(on ? ortho : persp); },
