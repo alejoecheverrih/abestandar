@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Estándar de modelos · AB Inoxidables</title>
+<link rel="icon" href="img/favicon-64.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="estandar.css">
+</head>
+<body>
+<header class="hdr">
+  <a class="marca" href="#/catalogo" aria-label="Catálogo">
+    <img src="img/marca-metal.png" alt="">
+    <span><b>Estándar de modelos</b><small class="mono">AB INOXIDABLES</small></span>
+  </a>
+  <nav><a href="#/catalogo" data-nav="catalogo">Catálogo</a></nav>
+</header>
+
+<!-- Catálogo -->
+<section id="catalogo" class="pagina" hidden>
+  <div class="intro">
+    <p class="mono eyebrow">FIG. 00 · CATÁLOGO</p>
+    <h1>Productos a tu medida</h1>
+    <p>Elige un producto, ajusta las medidas y míralo en 3D. Desde ahí lo simulas en su espacio o sacas el DXF de corte.</p>
+  </div>
+  <div id="tarjetas" class="tarjetas"></div>
+</section>
+
+<!-- Ficha de producto -->
+<section id="ficha" class="pagina" hidden>
+  <aside class="panel">
+    <nav class="migas mono"><a href="#/catalogo">Catálogo</a> / <span id="fCat"></span></nav>
+    <h1 id="fNombre"></h1>
+    <p id="fResumen" class="resumen"></p>
+
+    <h2 class="mono">Medidas <span>cm · por dentro</span></h2>
+    <div id="medidas" class="medidas"></div>
+
+    <dl id="datos" class="datos"></dl>
+
+    <div class="acciones">
+      <button id="bSim" class="btn btn--arc" type="button">Simular espacio</button>
+      <button id="bPdf" class="btn btn--ghost" type="button" title="Simulación, isométrico, lado izquierdo, lado derecho y vista superior">Exportar PDF</button>
+      <button id="bDxf" class="btn btn--ghost" type="button">Generar DXF</button>
+    </div>
+
+    <details class="taller">
+      <summary>Ajustes del taller</summary>
+      <label>Calibre <select id="tCal"></select></label>
+      <label>Pestaña <span><input id="tPes" type="number" min="1" max="6" step="0.5"> cm</span></label>
+      <label>Desagüe Ø <span><input id="tDes" type="number" min="4" max="12" step="0.5"> cm</span></label>
+      <label>Descuento por doblez <span><input id="tBd" type="number" min="0" max="6" step="0.1"> mm</span></label>
+      <p class="nota">El descuento sugerido sale de una fórmula (radio = espesor, K 0,44). Cámbialo por el de la dobladora del taller para que el desarrollo salga exacto.</p>
+    </details>
+  </aside>
+
+  <div class="escenario">
+    <iframe id="visor" title="Vista 3D del producto" src="visor/index.html?embed=1"></iframe>
+    <div class="barra" id="barraProducto">
+      <div class="grupo" id="vistas">
+        <button data-v="iso" class="on" type="button">Iso</button>
+        <button data-v="frente" type="button">Frente</button>
+        <button data-v="lateral" type="button">Lateral</button>
+        <button data-v="planta" type="button">Planta</button>
+      </div>
+      <div class="grupo">
+        <button id="bCotas" class="on" type="button">Cotas</button>
+        <button id="bGiro" type="button">Girar</button>
+      </div>
+    </div>
+    <div class="barra barra--sim" id="barraSim" hidden>
+      <button id="bVolver" type="button" class="volver">← Volver al producto</button>
+      <div class="grupo" id="escenas"></div>
+    </div>
+    <p id="pieSim" class="pie mono" hidden></p>
+    <div id="medVisor" class="med-visor" aria-label="Medidas del producto"></div>
+
+    <!-- DXF -->
+    <div id="dxf" class="dxf" hidden>
+      <div class="dxf__cab">
+        <div>
+          <p class="mono eyebrow">FIG. 02 · DESARROLLO PARA CORTE</p>
+          <h2 id="dxfTitulo"></h2>
+        </div>
+        <button id="dxfCerrar" type="button" class="cerrar" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="dxf__cuerpo">
+        <div id="dxfVista" class="dxf__vista"></div>
+        <div class="dxf__lado">
+          <ul id="dxfPiezas" class="lista"></ul>
+          <ul class="leyenda mono">
+            <li><i class="l-corte"></i>CORTE · contorno y huecos</li>
+            <li><i class="l-doblez"></i>DOBLEZ · se marca, no se corta</li>
+          </ul>
+          <ul id="dxfNotas" class="notas"></ul>
+          <button id="dxfBajar" class="btn btn--arc" type="button">Descargar DXF</button>
+          <p class="nota">DXF R12 en milímetros, capas CORTE, DOBLEZ y TEXTO. En CorelDraw: Archivo › Importar y elige milímetros, escala 1:1.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

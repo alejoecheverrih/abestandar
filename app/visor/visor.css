@@ -1,0 +1,80 @@
+/* AB Inoxidables · Estándar de modelos · Visor 3D (estilos). */
+  :root {
+    --paper: #f3f5f6; --ink: #0e1215; --dark: #0b0e10; --graphite: #171c20;
+    --steel-1: #d9dee2; --steel-2: #aab3ba; --steel-3: #6b757d; --steel-4: #3a4248;
+    --arc: #1a56f0; --arc-glow: #5b8cff; --r-btn: 24px;
+    --ease: cubic-bezier(0.16,1,0.3,1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--dark); color: var(--paper); font-family: 'Archivo', system-ui, sans-serif; }
+  .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+  #app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+  aside { background: var(--graphite); border-right: 1px solid var(--steel-4); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 20px; font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: .02em; margin: 0; }
+  h2 { font: 500 11px 'IBM Plex Mono', monospace; color: var(--steel-2); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 8px; }
+  select, button, label.file { font: 500 13px 'Archivo', sans-serif; }
+  select { width: 100%; padding: 8px 10px; border-radius: 8px; background: var(--dark); color: var(--paper); border: 1px solid var(--steel-4); }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, label.file { cursor: pointer; padding: 7px 12px; border-radius: var(--r-btn); border: 1px solid var(--steel-4); background: transparent; color: var(--paper); transition: background .2s var(--ease), border-color .2s var(--ease); }
+  button:hover, label.file:hover { border-color: var(--steel-2); }
+  button.on { background: var(--arc); border-color: var(--arc); }
+  button.arc { background: var(--arc); border-color: var(--arc); }
+  label.file input { display: none; }
+  #info { font-size: 12px; line-height: 1.5; color: var(--steel-1); }
+  #info b { color: var(--paper); }
+  #info ul { margin: 6px 0 0; padding-left: 16px; color: var(--steel-2); }
+  #simProductos .fila, #simLinea li { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; padding: 3px 0; }
+  #simProductos .fila span, #simLinea li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #simProductos button, #simLinea button { padding: 3px 9px; font-size: 11px; flex: none; }
+  #simLinea { list-style: none; margin: 4px 0 0; padding: 0; }
+  #simLinea li { border-bottom: 1px solid var(--steel-4); }
+  #simLinea li .ctrl { display: flex; gap: 4px; flex: none; }
+  #simLinea .vacia { color: var(--steel-2); border: 0; }
+  .simsub { font-size: 10px; color: var(--steel-2); letter-spacing: .06em; margin-top: 10px; }
+  .simsep { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--steel-1); margin-top: 8px; }
+  .simsep input { width: 64px; padding: 5px 8px; border-radius: 8px; background: var(--dark); color: var(--paper); border: 1px solid var(--steel-4); font: 500 12px 'IBM Plex Mono', monospace; }
+  #piezas { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+  #piezas li { padding: 5px 8px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+  #piezas li:hover { background: var(--steel-4); }
+  #piezas li.sel { background: var(--arc); }
+  #piezas li span:last-child { color: var(--steel-2); }
+  #piezas li.sel span:last-child { color: var(--paper); }
+  #piezas li.grp { color: var(--steel-2); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; margin-top: 6px; }
+  #piezas li.grp.oculto { opacity: .45; }
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  #vista { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #labels { position: absolute; inset: 0; pointer-events: none; }
+  .cota { font: 500 11px 'IBM Plex Mono', monospace; color: var(--arc-glow); background: rgba(11,14,16,.75); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+  #hud { position: absolute; left: 16px; right: 16px; bottom: 12px; font-size: 10px; color: var(--steel-2); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #sel { position: absolute; right: 16px; top: 16px; max-width: 280px; background: rgba(23,28,32,.92); border: 1px solid var(--steel-4); border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.5; display: none; }
+  /* Cuadro inferior: planos originales, aparte del 3D */
+  #planos { flex: none; height: 190px; display: none; gap: 14px; padding: 12px 16px; background: var(--graphite); border-top: 1px solid var(--steel-4); }
+  #planos.con { display: flex; }
+  #planos .rot { flex: none; width: 120px; display: flex; flex-direction: column; justify-content: space-between; font: 500 10px 'IBM Plex Mono', monospace; color: var(--steel-2); letter-spacing: .06em; line-height: 1.5; }
+  #planos .rot b { color: var(--paper); font-weight: 500; }
+  #tiras { flex: 1; min-width: 0; display: flex; gap: 10px; overflow-x: auto; }
+  #tiras button { flex: none; height: 100%; padding: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--steel-4); background: var(--dark); position: relative; cursor: zoom-in; }
+  #tiras button.on { border-color: var(--arc); box-shadow: 0 0 0 1px var(--arc); }
+  #tiras img { display: block; height: 100%; width: auto; max-width: 240px; object-fit: contain; }
+  #tiras span { position: absolute; left: 6px; bottom: 6px; font: 500 10px 'IBM Plex Mono', monospace; background: rgba(11,14,16,.8); color: var(--paper); padding: 1px 6px; border-radius: 4px; }
+  /* Ampliación del plano */
+  #lb { position: fixed; inset: 0; z-index: 20; display: none; grid-template-rows: 1fr auto; background: rgba(11,14,16,.94); }
+  #lb.on { display: grid; }
+  #lb img { width: 100%; height: 100%; min-height: 0; object-fit: contain; padding: 16px; cursor: zoom-out; }
+  #lb nav { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 12px; font: 500 11px 'IBM Plex Mono', monospace; color: var(--steel-2); }
+  #drop { position: absolute; inset: 0; display: none; place-items: center; background: rgba(26,86,240,.18); border: 2px dashed var(--arc); font-size: 18px; }
+  main.drag #drop { display: grid; }
+  #vacio { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--steel-2); font-size: 14px; padding: 24px; }
+  @media (max-width: 760px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 58vh auto; }
+    main { grid-row: 1; } aside { grid-row: 2; border-right: 0; }
+    #app { grid-template-rows: 72vh auto; }
+    #planos { height: 120px; padding: 8px 12px; }
+    #planos .rot { width: 70px; }
+    #hud { display: none; }
+  }
+  /* Modo incrustado (?embed=1): solo el 3D, lo controla la página que lo contiene (estandar/). */
+  body.embed aside, body.embed #planos, body.embed #hud, body.embed #sel, body.embed #vacio { display: none !important; }
+  body.embed #app { grid-template-columns: 1fr !important; grid-template-rows: 100% !important; }
+  body.embed main { grid-row: 1; }

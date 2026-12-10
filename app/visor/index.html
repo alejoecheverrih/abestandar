@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Estándar de modelos · AB Inoxidables</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="visor.css">
+<script type="importmap">
+{ "imports": {
+  "three": "../vendor/three/three.module.js",
+  "three/addons/": "../vendor/three/addons/",
+  "ambiente": "./ambiente.js"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div>
+      <h1>Estándar de modelos</h1>
+      <div class="mono" style="font-size:11px;color:var(--steel-2);margin-top:4px">FIG. 3D · DIGITALIZADO DESDE PAPEL</div>
+    </div>
+    <section>
+      <h2>Modelo</h2>
+      <select id="lista"><option value="">Cargando…</option></select>
+      <div class="btns" style="margin-top:8px">
+        <label class="file">Abrir JSON<input type="file" id="archivo" accept=".json,application/json"></label>
+        <button id="recargar" title="Volver a leer la lista y el archivo (R)">Recargar</button>
+      </div>
+    </section>
+    <section id="sim">
+      <h2>Simulación · varios productos</h2>
+      <div id="simProductos"></div>
+      <div class="mono simsub">LÍNEA, DE IZQUIERDA A DERECHA</div>
+      <ol id="simLinea"></ol>
+      <label class="simsep">Separación entre productos <input id="simSep" type="number" min="0" max="200" step="1" value="0"> cm</label>
+      <label class="simsep"><input id="simTodas" type="checkbox" checked style="width:auto"> Cotas de cada producto (si no, solo anchos y largo total)</label>
+      <div class="btns" style="margin-top:8px">
+        <button id="simVer" class="arc">Ver simulación</button>
+        <button id="simVaciar">Vaciar</button>
+      </div>
+    </section>
+    <section>
+      <h2>Vista</h2>
+      <div class="btns" id="vistas">
+        <button data-v="iso" class="on">Iso</button>
+        <button data-v="frente">Frente</button>
+        <button data-v="lateral">Lateral</button>
+        <button data-v="planta">Planta</button>
+        <button data-v="atras">Atrás</button>
+      </div>
+      <div class="btns" style="margin-top:6px">
+        <button id="orto">Ortográfica</button>
+        <button id="vcotas" class="on">Cotas</button>
+        <button id="alambre">Alambre</button>
+        <button id="giro">Girar</button>
+        <button id="ambiente" title="Muestra el producto en una cocina industrial">Ambiente</button>
+      </div>
+    </section>
+    <section>
+      <h2>Exportar</h2>
+      <div class="btns">
+        <button id="glb" class="arc">GLB (Blender, web)</button>
+        <button id="obj">OBJ (SketchUp)</button>
+        <button id="png">PNG</button>
+      </div>
+      <div class="btns" style="margin-top:6px">
+        <button id="compartir" class="arc" title="Un solo archivo .html que cualquiera abre en el navegador, sin instalar nada">Compartir 3D (HTML)</button>
+      </div>
+    </section>
+    <section id="info"></section>
+    <section>
+      <h2>Piezas</h2>
+      <ul id="piezas"></ul>
+    </section>
+  </aside>
+  <main id="main">
+    <div id="vista">
+      <canvas id="c"></canvas>
+      <div id="labels"></div>
+      <div id="vacio">Elige un modelo de la lista o arrastra aquí un archivo .json</div>
+      <div id="sel" class="mono"></div>
+      <div id="hud" class="mono">ARRASTRAR: GIRAR · CLIC DERECHO: MOVER · RUEDA: ZOOM · DOBLE CLIC: ENFOCAR PIEZA</div>
+      <div id="drop">Suelta el JSON para cargarlo</div>
+    </div>
+    <section id="planos" aria-label="Planos originales">
+      <div class="rot"><span><b>PLANO ORIGINAL</b><br><span id="nplanos"></span></span><span>CLIC PARA AMPLIAR</span></div>
+      <div id="tiras"></div>
+    </section>
+  </main>
+</div>
+<div id="lb" role="dialog" aria-label="Plano ampliado">
+  <img alt="Plano original ampliado">
+  <nav><button id="lbAnt">‹ Anterior</button><span id="lbN"></span><button id="lbSig">Siguiente ›</button><button id="lbCerrar">Cerrar (Esc)</button></nav>
+</div>
+
+<script type="module" src="visor.js"></script>
+</body>
+</html>
