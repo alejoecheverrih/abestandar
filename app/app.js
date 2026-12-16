@@ -7,6 +7,7 @@ import { CALIBRES, descuentoSugerido, mm } from './productos/comun.js';
 import { pozuelo } from './productos/pozuelo.js';
 import { meson } from './productos/meson.js';
 import { dxf, svgPieza, bajar } from './dxf.js';
+import { sugerirCorte, svgCorte, SEPARACION } from './laminas.js';
 import { nuevaPagina, armarPdf, canvasAJpeg } from './pdf.js';
 
 const PRODUCTOS = [pozuelo, meson];
@@ -151,9 +152,9 @@ function visibles() {
 }
 
 function pintarTaller() {
-  const campos = [`<label>Calibre <select id="tCal">${Object.entries(CALIBRES).map(([c, e]) => `<option value="${c}">Cal. ${c} · ${mm(e)} mm</option>`).join('')}</select></label>`]
+  const campos = [`<label>Calibre <select id="tCal">${Object.entries(CALIBRES).sort((a, b) => b[0] - a[0]).map(([c, e]) => `<option value="${c}">Cal. ${c} · ${mm(e)} mm</option>`).join('')}</select></label>`]
     .concat((prod.ajustes || []).map((a) => `<label>${esc(a.nombre)} <span><input data-aj="${a.id}" type="number" min="${a.min}" max="${a.max}" step="${a.paso}" value="${tal[a.id]}"> ${esc(a.unidad)}</span></label>`))
-    .concat(`<label>Descuento por doblez <span><input id="tBd" type="number" min="0" max="6" step="0.1"> mm</span></label>`);
+    .concat(`<label${prod.sinDescuento ? ' hidden' : ''}>Descuento por doblez <span><input id="tBd" type="number" min="0" max="6" step="0.1"> mm</span></label>`);
   $('#tallerCampos').innerHTML = campos.join('');
   $('#tCal').value = tal.calibre;
   sugerirDescuento();
@@ -215,12 +216,82 @@ function pintarDxf() {
   const p = lista[piezaVista];
   $('#dxfTitulo').textContent = prod.titulo(med);
   $('#dxfVista').innerHTML = svgPieza(p);
+  zoomDxf.montar($('#dxfVista svg'));
   $('#dxfPiezas').innerHTML = lista.map((x, i) => `<li><button type="button" data-i="${i}" class="${i === piezaVista ? 'on' : ''}"><b>${esc(x.nombre)}</b><span class="mono">${x.cantidad} × · ${Math.round(x.ancho)} × ${Math.round(x.alto)} mm</span><small>${esc(x.material)}</small></button></li>`).join('');
   document.querySelectorAll('#dxfPiezas button').forEach((b) => (b.onclick = () => { piezaVista = Number(b.dataset.i); pintarDxf(); }));
   const tubos = piezasDxf.tubos || [];
   $('#dxfTubosCaja').hidden = !tubos.length;
   $('#dxfTubos').innerHTML = tubos.map((t) => `<li><b>${t.cantidad} × ${esc(t.nombre)}</b><span>${esc(t.perfil)}${t.largo ? ` · <span class="mono">${t.largo} mm</span>` : ''}</span></li>`).join('');
   $('#dxfNotas').innerHTML = (p.notas || []).map((n) => `<li>${esc(n)}</li>`).join('');
+  pintarCorte(p);
+}
+/* Zoom del plano: se cambia el viewBox del SVG, así los trazos conservan su grosor en pantalla.
+   Rueda o pellizco: zoom donde está el puntero · arrastrar: mover · doble clic o "Ajustar": todo el plano. */
+const zoomDxf = (() => {
+  let svg = null, base = null, vb = null;
+  const MAX = 40; // hasta 40× para ver los triángulos de las esquinas
+  const pintar = () => {
+    svg.setAttribute('viewBox', vb.join(' '));
+    $('#dxfNivel').textContent = `${Math.round((base[2] / vb[2]) * 100)} %`;
+  };
+  // punto de pantalla → coordenadas del plano
+  const punto = (cx, cy) => {
+    const r = svg.getBoundingClientRect();
+    const s = Math.max(vb[2] / r.width, vb[3] / r.height); // preserveAspectRatio: meet
+    return [vb[0] + vb[2] / 2 + (cx - r.left - r.width / 2) * s, vb[1] + vb[3] / 2 + (cy - r.top - r.height / 2) * s, s];
+  };
+  const escalar = (k, cx, cy) => {
+    const z = base[2] / (vb[2] / k);
+    if (z < 1) k = vb[2] / base[2]; else if (z > MAX) k = vb[2] / (base[2] / MAX);
+    const [px, py] = cx == null ? [vb[0] + vb[2] / 2, vb[1] + vb[3] / 2] : punto(cx, cy);
+    vb = [px - (px - vb[0]) / k, py - (py - vb[1]) / k, vb[2] / k, vb[3] / k];
+    pintar();
+  };
+  const ajustar = () => { vb = [...base]; pintar(); };
+  const toques = new Map();
+  let previo = null;
+  function montar(nuevo) {
+    svg = nuevo;
+    base = svg.getAttribute('viewBox').split(' ').map(Number);
+    ajustar();
+    svg.addEventListener('wheel', (e) => { e.preventDefault(); escalar(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+    svg.addEventListener('dblclick', ajustar);
+    svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture(e.pointerId); toques.set(e.pointerId, [e.clientX, e.clientY]); svg.classList.add('moviendo'); previo = null; });
+    svg.addEventListener('pointermove', (e) => {
+      if (!toques.has(e.pointerId)) return;
+      const antes = toques.get(e.pointerId);
+      toques.set(e.pointerId, [e.clientX, e.clientY]);
+      if (toques.size === 1) {
+        const s = punto(0, 0)[2];
+        vb[0] -= (e.clientX - antes[0]) * s; vb[1] -= (e.clientY - antes[1]) * s; pintar();
+      } else if (toques.size === 2) {
+        const [a, b] = [...toques.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (previo) escalar(d / previo, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        previo = d;
+      }
+    });
+    const soltar = (e) => { toques.delete(e.pointerId); previo = null; if (!toques.size) svg.classList.remove('moviendo'); };
+    svg.addEventListener('pointerup', soltar);
+    svg.addEventListener('pointercancel', soltar);
+  }
+  $('#dxfMas').onclick = () => escalar(1.5);
+  $('#dxfMenos').onclick = () => escalar(1 / 1.5);
+  $('#dxfAjustar').onclick = ajustar;
+  return { montar };
+})();
+/* Sugerencia de corte: cuántas piezas caben en cada lámina comercial y cuál desperdicia menos. */
+function pintarCorte(p) {
+  const pct = (x) => `${Math.round(x * 100)} %`;
+  const m = (x) => (x / 1000).toFixed(2).replace('.', ',');
+  $('#dxfCorte').innerHTML = sugerirCorte(p).map((o) => `<li class="${o.recomendada ? 'on' : ''}">
+      <div><b>${esc(o.nombre)}</b> <span class="mono">${m(o.ancho)} × ${m(o.largo)} m</span>${o.recomendada ? '<em>Recomendada</em>' : ''}</div>
+      ${o.porLamina ? `${svgCorte(o)}
+      <span>${o.porLamina} ${o.porLamina === 1 ? 'pieza' : 'piezas'} por lámina · aprovechamiento <b>${pct(o.aprovechamiento)}</b></span>
+      <small>Para ${p.cantidad} ${p.cantidad === 1 ? 'pieza' : 'piezas'}: ${o.laminas} ${o.laminas === 1 ? 'lámina' : 'láminas'}</small>`
+      : '<span>La pieza no cabe en esta lámina</span>'}
+    </li>`).join('');
+  $('#dxfCorteNota').textContent = `Acomodo en cuadrícula con ${SEPARACION} mm entre piezas. Es una guía: revísalo en el programa de corte.`;
 }
 $('#bDxf').onclick = () => { piezaVista = 0; pintarDxf(); $('#dxf').hidden = false; };
 $('#dxfCerrar').onclick = () => { $('#dxf').hidden = true; };

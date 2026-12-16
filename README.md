@@ -3,7 +3,7 @@
 Catálogo de productos estándar del taller. Cada producto tiene medidas que se ajustan, vista 3D, simulación en su espacio, PDF de vistas (simulación, isométrico, lados y planta) y DXF de corte por piezas para CorelDraw. Todo corre en el navegador: no hay servidor ni base de datos.
 
 - **Panel superior por objetos:** Mesas, Estufas, Campanas, Mesones y Pozuelos (`GRUPOS` en `app/app.js`). Los grupos sin producto muestran "próximamente".
-- **Productos:** pozuelo (`app/productos/pozuelo.js`) y mesón (`app/productos/meson.js`, con entrepaño opcional). Lo común (calibres, descuento por doblez, desarrollo de bandeja) está en `app/productos/comun.js`.
+- **Productos:** pozuelo (`app/productos/pozuelo.js`: lámina de (largo + 2·profundo − caída) × (ancho + 2·profundo − caída), cuadro trazado en cada esquina y desagüe fijo de Ø 8,3 cm; el 3D usa las medidas del cliente) y mesón (`app/productos/meson.js`, con entrepaño opcional). Lo común (calibres, descuento por doblez, desarrollo de bandeja) está en `app/productos/comun.js`.
 - **Repositorio aparte** del sitio web (`abinoxidables`): otro ciclo de publicación, otra dirección y acceso solo con inicio de sesión.
 
 ## Carpetas

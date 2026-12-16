@@ -1,6 +1,6 @@
 /* AB Inoxidables · Estándar de modelos · Utilidades comunes a los productos. */
 
-export const CALIBRES = { 20: 0.9, 18: 1.2, 16: 1.5, 14: 1.9 }; // calibre → espesor en mm
+export const CALIBRES = { 20: 0.9, 18: 1.2, 16: 1.5 }; // calibre → espesor en mm (solo los que maneja el taller)
 
 /* Descuento por doblez a 90° (mm), con radio interior = espesor y factor K 0,44.
    Es un valor de arranque: hay que reemplazarlo por el que use la dobladora del taller. */

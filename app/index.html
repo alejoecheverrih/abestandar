@@ -99,7 +99,15 @@
         <button id="dxfCerrar" type="button" class="cerrar" aria-label="Cerrar">✕</button>
       </div>
       <div class="dxf__cuerpo">
-        <div id="dxfVista" class="dxf__vista"></div>
+        <div class="dxf__marco">
+          <div id="dxfVista" class="dxf__vista" title="Rueda o pellizco: zoom · arrastrar: mover · doble clic: ajustar"></div>
+          <div class="dxf__zoom" role="group" aria-label="Zoom del plano">
+            <button id="dxfMas" type="button" aria-label="Acercar">+</button>
+            <button id="dxfMenos" type="button" aria-label="Alejar">−</button>
+            <button id="dxfAjustar" type="button">Ajustar</button>
+            <span id="dxfNivel" class="mono">100 %</span>
+          </div>
+        </div>
         <div class="dxf__lado">
           <ul id="dxfPiezas" class="lista"></ul>
           <ul class="leyenda mono">
@@ -107,6 +115,11 @@
             <li><i class="l-doblez"></i>DOBLEZ · rojo, trazo y punto: se marca, no se corta</li>
           </ul>
           <ul id="dxfNotas" class="notas"></ul>
+          <div>
+            <p class="mono eyebrow">SUGERENCIA DE CORTE</p>
+            <ul id="dxfCorte" class="corte"></ul>
+            <p id="dxfCorteNota" class="nota"></p>
+          </div>
           <div id="dxfTubosCaja" hidden>
             <p class="mono eyebrow">TUBOS · CORTE EN SIERRA</p>
             <ul id="dxfTubos" class="tubos"></ul>
