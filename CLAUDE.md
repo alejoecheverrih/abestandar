@@ -24,7 +24,7 @@ Estándar de modelos de AB Inoxidables (taller de acero inoxidable en Medellín)
   - El desagüe es siempre de Ø 8,3 cm, al centro. No lleva pestaña.
   - El DXF solo lleva lo de la lámina: contorno y desagüe (corte) y las líneas rojas. Las referencias no van.
   - El 3D usa las medidas del cliente, no la lámina.
-- Calibres: solo 20, 18 y 16 (`CALIBRES` en `app/productos/comun.js`).
+- Lámina, debajo de las medidas en el panel: tipo (satinada u opaca, `ACABADOS`) y calibre (solo 20, 18 y 16, `CALIBRES`), ambos en `app/productos/comun.js`. Van en la URL como `acab` y `cal`. La opaca se ve mate en el 3D (`inox-opaco`).
 - Láminas comerciales para la sugerencia de corte (`app/laminas.js`):
   - 4 × 8 pies = 1,22 × 2,44 m;
   - 5 × 10 pies = 1,52 × 3,05 m.

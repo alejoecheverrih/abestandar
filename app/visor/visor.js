@@ -53,6 +53,7 @@ scene.add(sombra);
 /* ---------- Materiales ---------- */
 const MAT = {
   'inox': () => new THREE.MeshStandardMaterial({ color: 0xc9d0d5, metalness: 0.9, roughness: 0.32 }),
+  'inox-opaco': () => new THREE.MeshStandardMaterial({ color: 0xb4babe, metalness: 0.6, roughness: 0.62 }),
   'inox-brillante': () => new THREE.MeshStandardMaterial({ color: 0xe4e8eb, metalness: 1, roughness: 0.08 }),
   'negro': () => new THREE.MeshStandardMaterial({ color: 0x1a1d20, metalness: 0.3, roughness: 0.55 }),
   'vidrio': () => new THREE.MeshPhysicalMaterial({ color: 0xbfe3e0, metalness: 0, roughness: 0.05, transmission: 0.9, transparent: true, opacity: 0.35, thickness: 1, depthWrite: false }),

@@ -3,7 +3,7 @@
    ficha de producto (#/p/<id>?largo=..) y grupos sin producto todavía (#/c/<grupo>).
    La ficha controla el visor 3D, que va en un iframe en modo incrustado (visor/index.html?embed=1)
    y expone window.abVisor. */
-import { CALIBRES, descuentoSugerido, mm } from './productos/comun.js';
+import { CALIBRES, ACABADOS, descuentoSugerido, mm } from './productos/comun.js';
 import { pozuelo } from './productos/pozuelo.js';
 import { meson } from './productos/meson.js';
 import { dxf, svgPieza, bajar } from './dxf.js';
@@ -106,6 +106,7 @@ function abrirFicha(p, qs) {
   med = Object.fromEntries(p.medidas.map((m) => [m.id, limitar(m, Number(qs.get(m.id) ?? m.def))]));
   tal = { ...p.taller };
   if (CALIBRES[qs.get('cal')]) tal.calibre = Number(qs.get('cal'));
+  if (ACABADOS[qs.get('acab')]) tal.acabado = qs.get('acab');
   $('#fCat').textContent = GRUPOS.find((g) => g.id === p.grupo)?.nombre || p.categoria;
   $('#fNombre').textContent = p.nombre;
   $('#fResumen').textContent = p.resumen;
@@ -127,6 +128,7 @@ function abrirFicha(p, qs) {
   }
   p.medidas.forEach((m) => sincronizar(m));
   visibles();
+  pintarLamina();
   pintarTaller();
   $('#escenas').innerHTML = p.simulaciones.map((s) => `<button type="button" data-s="${s.id}" title="${esc(s.detalle)}">${esc(s.nombre)}</button>`).join('');
   document.querySelectorAll('#escenas button').forEach((b) => (b.onclick = () => simular(b.dataset.s)));
@@ -151,14 +153,38 @@ function visibles() {
   }
 }
 
+/* Lámina: tipo (satinada u opaca) y calibre, debajo de las medidas. */
+function pintarLamina() {
+  const grupo = (id, nombre, ayuda, opciones, actual) => `
+    <div class="medida medida--sino">
+      <span class="etq"><b>${nombre}</b><small>${ayuda}</small></span>
+      <div class="sino" role="radiogroup" aria-label="${nombre}">${opciones.map(([v, t]) =>
+        `<label><input type="radio" name="l-${id}" value="${v}" data-lam="${id}"${String(v) === String(actual) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+    </div>`;
+  $('#lamina').innerHTML =
+    grupo('acabado', 'Tipo de lámina', 'acabado del acero', Object.entries(ACABADOS), tal.acabado) +
+    grupo('calibre', 'Calibre', Object.entries(CALIBRES).sort((a, b) => b[0] - a[0]).map(([c, e]) => `${c}: ${mm(e)} mm`).join(' · '),
+      Object.keys(CALIBRES).sort((a, b) => b - a).map((c) => [c, c]), tal.calibre);
+  for (const inp of document.querySelectorAll('[data-lam]')) inp.onchange = () => {
+    if (!inp.checked) return;
+    if (inp.dataset.lam === 'calibre') { tal.calibre = Number(inp.value); if (!bdManual) sugerirDescuento(); }
+    else tal.acabado = inp.value;
+    refrescar(false);
+  };
+}
+
+/* El 3D con el acabado elegido: la lámina opaca se ve mate; las piezas con material propio no cambian. */
+const conAcabado = (mod) => tal.acabado === 'opaco'
+  ? { ...mod, piezas: mod.piezas.map((p) => (p.material ? p : { ...p, material: 'inox-opaco' })) } : mod;
+const modelo3d = () => conAcabado(prod.modelo3d(med, tal));
+const escena3d = () => conAcabado(prod.escena(med, tal));
+
 function pintarTaller() {
-  const campos = [`<label>Calibre <select id="tCal">${Object.entries(CALIBRES).sort((a, b) => b[0] - a[0]).map(([c, e]) => `<option value="${c}">Cal. ${c} · ${mm(e)} mm</option>`).join('')}</select></label>`]
+  const campos = []
     .concat((prod.ajustes || []).map((a) => `<label>${esc(a.nombre)} <span><input data-aj="${a.id}" type="number" min="${a.min}" max="${a.max}" step="${a.paso}" value="${tal[a.id]}"> ${esc(a.unidad)}</span></label>`))
     .concat(`<label${prod.sinDescuento ? ' hidden' : ''}>Descuento por doblez <span><input id="tBd" type="number" min="0" max="6" step="0.1"> mm</span></label>`);
   $('#tallerCampos').innerHTML = campos.join('');
-  $('#tCal').value = tal.calibre;
   sugerirDescuento();
-  $('#tCal').onchange = () => { tal.calibre = Number($('#tCal').value); if (!bdManual) sugerirDescuento(); refrescar(false); };
   $('#tBd').onchange = () => { bdManual = true; tal.descuento = clamp(Number($('#tBd').value) || 0, 0, 6); $('#tBd').value = tal.descuento; refrescar(false); };
   for (const inp of document.querySelectorAll('[data-aj]')) {
     const a = prod.ajustes.find((x) => x.id === inp.dataset.aj);
@@ -176,10 +202,10 @@ function cambiar(m, v, arrastrando, origen) {
 
 function refrescar(arrastrando, cargar = true) {
   $('#datos').innerHTML = prod.ficha(med, tal).map(([k, v]) => `<div><dt class="mono">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
-  if (!arrastrando) history.replaceState(null, '', `#/p/${prod.id}?` + new URLSearchParams({ ...med, cal: tal.calibre }));
+  if (!arrastrando) history.replaceState(null, '', `#/p/${prod.id}?` + new URLSearchParams({ ...med, cal: tal.calibre, acab: tal.acabado }));
   if (!cargar) return;
   if (modo === 'simulacion') pintarEscena(arrastrando);
-  else visorListo.then((v) => v.cargar(prod.modelo3d(med, tal), { mantener: arrastrando, ambiente: false }));
+  else visorListo.then((v) => v.cargar(modelo3d(), { mantener: arrastrando, ambiente: false }));
   if (!$('#dxf').hidden) pintarDxf();
 }
 
@@ -189,7 +215,7 @@ function modoProducto(encuadrar) {
   $('#bSim').classList.remove('on');
   refrescar(false, !encuadrar);
   visorListo.then((v) => v.despiece(factorDesp()));
-  if (encuadrar) visorListo.then((v) => { v.cargar(prod.modelo3d(med, tal), { ambiente: false }); v.vista('iso'); });
+  if (encuadrar) visorListo.then((v) => { v.cargar(modelo3d(), { ambiente: false }); v.vista('iso'); });
 }
 
 /* ---------- Simulación de espacio ---------- */
@@ -202,7 +228,7 @@ function simular(id) {
   pintarEscena(false);
 }
 function pintarEscena(mantener) {
-  const m = prod.escena(med, tal);
+  const m = escena3d();
   $('#pieSim').textContent = `${escena.nombre.toUpperCase()} · ${prod.titulo(med).toUpperCase()}`;
   visorListo.then((v) => { v.cargar(m, { mantener, ambiente: escena.ambiente }); v.cotas(true); if (!mantener) { v.orto(false); v.vista('iso'); } });
 }
@@ -313,10 +339,10 @@ async function exportarPdf() {
     v.giro(false); $('#bGiro').classList.remove('on');
     v.despiece(0);
     // 1. simulación en su espacio
-    v.cargar(prod.escena(med, tal), { ambiente: prod.simulaciones[0].ambiente }); v.cotas(true);
+    v.cargar(escena3d(), { ambiente: prod.simulaciones[0].ambiente }); v.cotas(true);
     const sim = await foto(v, 'iso', false);
     // 2. el producto solo, con cotas
-    v.cargar(prod.modelo3d(med, tal), { ambiente: false }); v.cotas(true);
+    v.cargar(modelo3d(), { ambiente: false }); v.cotas(true);
     const vistas = [
       ['ISOMÉTRICO', await foto(v, 'iso', false)],
       ['LADO IZQUIERDO', await foto(v, 'izquierda', true)],
@@ -324,7 +350,7 @@ async function exportarPdf() {
       ['VISTA SUPERIOR', await foto(v, 'planta', true)],
     ];
     v.orto(false); v.cotas(cotasOn); if (modo !== 'simulacion') v.despiece(factorDesp());
-    if (modo === 'simulacion') pintarEscena(false); else { v.cargar(prod.modelo3d(med, tal), { ambiente: false }); v.vista($('#vistas .on')?.dataset.v || 'iso'); }
+    if (modo === 'simulacion') pintarEscena(false); else { v.cargar(modelo3d(), { ambiente: false }); v.vista($('#vistas .on')?.dataset.v || 'iso'); }
 
     const titulo = prod.titulo(med);
     const fecha = new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
